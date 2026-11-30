@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="th" data-lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyberattack ML Drift &amp; Online Learning Lab</title>
+<style>
+:root{
+  --ink:#142039;
+  --muted:#637087;
+  --paper:#f3f6f8;
+  --card:#fff;
+  --line:#dce4eb;
+  --blue:#126783;
+  --cyan:#51b4c4;
+  --amber:#c36a08;
+  --red:#bc3445;
+  --green:#18815a;
+  --purple:#7655a6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Thai","Sarabun",sans-serif}
+button,select,a.button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;transition:.15s ease}
+button:hover:not(:disabled),a.button:hover{border-color:#9eb2c4;background:#f8fbfd}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:800}
+button.primary:hover:not(:disabled){background:#1f3154}
+button.accent{background:#eef7fa;color:var(--blue);border-color:#b9dbe5;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1500px;margin:auto;padding:22px 20px 70px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:start;flex-wrap:wrap}
+.eyebrow{font-size:12px;font-weight:900;color:var(--blue);letter-spacing:.13em}
+.title{font-size:clamp(2rem,4.6vw,3.9rem);line-height:1.02;margin:.35rem 0}
+.subtitle{color:var(--muted);max-width:780px;margin:.3rem 0 0}
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.hero{display:grid;grid-template-columns:1.45fr repeat(4,1fr);gap:12px;margin:22px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px}
+.hero .month{background:var(--ink);color:#fff}
+.kicker{font-size:12px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.month .kicker{color:#afc7db}
+.big{font-size:clamp(1.7rem,3.2vw,2.9rem);font-weight:850;line-height:1.05;margin-top:8px}
+.value{font-size:1.45rem;font-weight:850;margin-top:7px}
+.status{display:inline-block;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:900}
+.STABLE,.IDLE,.SUCCESS{background:#dff5ea;color:#11633f}
+.WARNING,.QUEUED,.KEEP_CHAMPION{background:#fff1d6;color:#845000}
+.DRIFT,.FAILED,.GUARDRAIL_BLOCKED{background:#fde2e5;color:#98293a}
+.RUNNING,.PROMOTE{background:#ddecfa;color:#155c86}
+.pipeline{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:16px 0}
+.step{min-height:82px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;transition:.2s ease}
+.step::after{content:'→';position:absolute;right:-9px;top:29px;color:#9ba8b6;z-index:2}
+.step:last-child::after{display:none}
+.step.done{border-color:#71b99c;background:#f0faf5}
+.step.active{border-color:var(--blue);box-shadow:0 0 0 2px #cfe8ef;animation:pulse 1s infinite}
+.step.skipped{opacity:.42}
+.step .n{font-weight:900;color:var(--blue);font-size:13px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #d9eef366}}
+.layout{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-top:14px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.section-title h2{font-size:1.22rem;margin:0}
+.chart{width:100%;height:285px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:4px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.dash-line{display:inline-block;width:16px;height:0;border-top:2.5px dashed var(--amber);margin-right:5px;vertical-align:middle}
+.eda-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.callout{padding:12px 14px;border-left:5px solid var(--amber);background:#fff8e9;border-radius:8px;margin-top:12px;font-size:14px}
+.callout.info{border-left-color:var(--blue);background:#eef7fa}
+.callout.danger{border-left-color:var(--red);background:#fdf2f3}
+.table-scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.winner,.selected-row{background:#edf9f3}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.event{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.error{background:#fde2e5;color:#8d2635;padding:12px;border-radius:9px;margin:10px 0;display:none}
+.runline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;color:var(--muted);font-size:14px}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.fact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fact{background:#f5f8fa;border-radius:9px;padding:10px}
+.fact b{display:block;font-size:1.2rem}
+.model-count{padding:11px 12px;background:#eef7fa;border-left:5px solid var(--blue);border-radius:8px;margin-top:12px}
+.chart-note{margin:9px 0 0;padding:10px 12px;background:#f5f8fa;border-radius:8px;color:var(--muted);font-size:13px}
+.muted{color:var(--muted)}
+.teaching{margin-top:14px}
+.teaching-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:16px}
+.formula{font:700 .95rem ui-monospace,monospace;background:#eef3f7;border-radius:8px;padding:10px;margin:10px 0}
+.keep{color:var(--amber);font-weight:850}
+.promote{color:var(--green);font-weight:850}
+.blocked{color:var(--red);font-weight:850}
+.compact-table{min-width:720px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab-btn{padding:6px 11px;font-size:13px;border-radius:8px}
+.tab-btn.active{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#eef3f7;color:var(--ink)}
+.badge.online{background:#e6f4ea;color:#11633f}
+.badge.h1{background:#e4f1f7;color:#0e5770}
+.badge.h2{background:#fff1d6;color:#845000}
+.badge.h3{background:#f1eaf8;color:#5c3c8a}
+
+/* Modals */
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,32,57,.52);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:1020px;width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{margin:0;font-size:1.15rem}
+.modal-body{padding:16px 20px;overflow:auto}
+.dag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.dag-node{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:10px 12px;background:#fafcfd}
+.dag-stage{font-size:11px;font-weight:900;color:var(--blue);text-transform:uppercase}
+.win-bar-wrap{background:#edf2f7;height:14px;border-radius:999px;position:relative;overflow:hidden;min-width:160px}
+.win-bar{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--blue)}
+.win-bar.online{background:var(--green)}
+.win-bar.rf{background:var(--purple)}
+
+[data-en]{display:none}
+html[data-lang=en] [data-th]{display:none}
+html[data-lang=en] [data-en]{display:inline}
+
+@media(max-width:1050px){
+  .hero{grid-template-columns:repeat(2,1fr)}
+  .hero .month{grid-column:span 2}
+  .pipeline{grid-template-columns:repeat(4,1fr)}
+  .step:nth-child(4)::after,.step:nth-child(8)::after{display:none}
+  .teaching-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .layout,.about-grid{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:repeat(2,1fr)}
+  .step:nth-child(even)::after{display:none}
+  .hero{grid-template-columns:1fr}
+  .hero .month{grid-column:auto}
+  .fact-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">CAUSES OF CYBERATTACKS · INTERACTIVE ML OPERATIONS &amp; ONLINE LEARNING LAB</div>
+      <h1 class="title">
+        <span data-th>โมเดลไม่ได้หยุดเรียนรู้<br>เมื่อเรา Deploy</span>
+        <span data-en>A model does not stop learning<br>when we deploy it</span>
+      </h1>
+      <p class="subtitle">
+        <span data-th>SQLite Warehouse (144 ประเทศ · 2022–2024) → Features (H1–H3 + Lag) → Prediction → PSI Drift → Online Learning (partial_fit) &amp; Window Retraining → Champion / Challenger</span>
+        <span data-en>SQLite Warehouse (144 countries · 2022–2024) → Features (H1–H3 + Lag) → Prediction → PSI Drift → Online Learning (partial_fit) &amp; Window Retraining → Champion / Challenger</span>
+      </p>
+    </div>
+    <div class="controls">
+      <button id="language">English</button>
+      <button class="accent" id="open-airflow">Airflow ETL DAG ↗</button>
+    </div>
+  </header>
+
+  <div id="error" class="error"></div>
+
+  <!-- 5 HERO CARDS -->
+  <section class="hero">
+    <div class="card month">
+      <div class="kicker"><span data-th>เวลาจำลอง</span><span data-en>Simulated time</span></div>
+      <div class="big" id="month">MONTH 0 / 24</div>
+      <div id="period"><span data-th>พร้อมเริ่มจำลอง (Baseline: 2022)</span><span data-en>Ready to begin (Baseline: 2022)</span></div>
+    </div>
+    <div class="card">
+      <div class="kicker">Champion</div>
+      <div class="value" id="champion">v001</div>
+      <div id="strategy" class="muted">Logistic Regression · initial_2022</div>
+    </div>
+    <div class="card">
+      <div class="kicker">F1 / Balanced Accuracy</div>
+      <div class="value" id="performance">—</div>
+      <div id="online-compare" class="muted"><span data-th>เทียบกับ Online SGD (partial_fit)</span><span data-en>Compared against Online SGD (partial_fit)</span></div>
+    </div>
+    <div class="card">
+      <div class="kicker">Feature drift (PSI)</div>
+      <div class="value"><span id="drift" class="status STABLE">READY</span></div>
+      <div id="top-drift" class="muted">—</div>
+    </div>
+    <div class="card">
+      <div class="kicker"><span data-th>การตัดสินใจ</span><span data-en>Decision</span></div>
+      <div class="value" id="decision">WAITING</div>
+      <div id="decision-note" class="muted">—</div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="primary" id="advance">▶ <span data-th>เดินหน้า 1 เดือน</span><span data-en>Advance 1 Month</span></button>
+    <button class="accent" id="advance-trigger">⏭ <span data-th>ข้ามไปจุด Drift / Retrain ถัดไป</span><span data-en>Jump to Next Trigger</span></button>
+    <button id="advance-all">⏩ <span data-th>รันครบ 24 เดือน</span><span data-en>Run All 24 Months</span></button>
+    <button id="play">▶ <span data-th>เล่น EDA Time-lapse</span><span data-en>Play EDA Time-lapse</span></button>
+    <button id="reset"><span data-th>รีเซ็ตการจำลอง</span><span data-en>Reset Simulation</span></button>
+  </div>
+  <div class="runline">
+    <span data-th>โหมดเดโม่:</span><span data-en>Demo mode:</span> <b>Manual Trigger + Prequential Online ML</b> ·
+    <span data-th>ฐานข้อมูล:</span><span data-en>Warehouse:</span> <code>data/warehouse/cyberattacks.db</code> ·
+    <span data-th>เทียบเท่า Production:</span><span data-en>Production equivalent:</span> <code>0 2 1 * *</code> ·
+    <span id="run-status" class="status IDLE">IDLE</span>
+  </div>
+
+  <!-- 8-STEP PIPELINE -->
+  <section class="pipeline" id="pipeline"></section>
+
+  <!-- DUAL CHARTS: EDA TIME-LAPSE + PERFORMANCE OVER TIME -->
+  <section class="layout">
+    <div class="card">
+      <div class="section-title">
+        <h2><span data-th>EDA แบบ Time-lapse (การเลื่อนของ Distribution)</span><span data-en>EDA time-lapse (distribution shift)</span></h2>
+        <select id="feature"></select>
+      </div>
+      <canvas id="eda" class="chart" width="900" height="300"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#7d8796"></i><span data-th>Baseline 2022 (Reference)</span><span data-en>2022 Baseline (Reference)</span></span>
+        <span><i class="dot" style="background:#51b4c4"></i><span data-th>เดือนก่อนหน้า</span><span data-en>Previous month</span></span>
+        <span><i class="dot" style="background:#c36a08"></i><span data-th>เดือนปัจจุบัน</span><span data-en>Current month</span></span>
+      </div>
+      <div class="chart-note">
+        <span data-th>ลองสลับดู <b>ITU GCI Score (ดิบ)</b> กับ <b>GCI Z-Score (ปรับฐานในฉบับ)</b> ตอนเข้าปี 2024: ค่าดิบเกิด Drift ชัดเจน (PSI = 0.366) เพราะ ITU เปลี่ยนเกณฑ์ฉบับ 2024 แต่ Feature Engineering แบบ Within-Edition Z-Score ช่วยลด Drift ลงเหลือ STABLE (PSI &lt; 0.10)</span>
+        <span data-en>Try toggling <b>ITU GCI Score (Raw)</b> vs <b>GCI Z-Score (Within-Edition)</b> in 2024: raw GCI triggers DRIFT (PSI = 0.366) due to ITU's 2024 methodology shift, while within-edition standardization stabilizes it (PSI &lt; 0.10).</span>
+      </div>
+      <div class="eda-meta">
+        <b id="eda-month">—</b>
+        <span>PSI <b id="psi">—</b></span>
+        <span id="eda-medians">—</span>
+        <span id="eda-status" class="status STABLE">—</span>
+      </div>
+      <div class="callout">
+        <span data-th><b>หลักสำคัญ:</b> Feature drift แสดงว่า P(X) เปลี่ยน แต่ยังไม่พิสูจน์ว่า P(Y|X) หรือความสัมพันธ์เชิงสาเหตุเปลี่ยน — ระบบจึงต้องมี Gate 2 ตรวจประสิทธิภาพจริงก่อน Promote เสมอ</span>
+        <span data-en><b>Key insight:</b> Feature drift shows that P(X) shifted, not that P(Y|X) changed — Gate 2 must verify real predictive gain before promoting a new Champion.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2><span data-th>ประสิทธิภาพ Champion vs Online ML ตามเวลา</span><span data-en>Champion vs Online ML over time</span></h2>
+      </div>
+      <canvas id="performance-chart" class="chart" width="600" height="300"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#126783"></i>Champion F1</span>
+        <span><i class="dot" style="background:#7655a6"></i>Champion Bal. Acc.</span>
+        <span><i class="dash-line"></i>Online SGD F1 (partial_fit)</span>
+        <span><i class="dot" style="background:#18815a"></i>Promotion</span>
+      </div>
+      <div class="chart-note" id="perf-note">
+        <span data-th>เส้นประสีส้มคือ <b>Online Machine Learning (SGDClassifier.partial_fit)</b> ที่ประเมินก่อนแล้วค่อยอัปเดตน้ำหนักทีละเดือนแบบ Prequential (Test-then-Train) ตลอด 24 เดือน</span>
+        <span data-en>The dashed amber curve tracks <b>Online Machine Learning (SGDClassifier.partial_fit)</b>, evaluated prequentially (test-then-train) on every month.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAMPION VS CHALLENGERS + INSPECT & EVENTS -->
+  <section class="layout">
+    <div class="card">
+      <div class="section-title">
+        <h2>Champion vs Challengers (<span data-th>รวม Online ML &amp; 5 Windows/Algorithms</span><span data-en>Online ML + 5 Windows/Algorithms</span>)</h2>
+        <div class="links">
+          <button id="open-windows"><span data-th>ดู Training Windows</span><span data-en>View Training Windows</span></button>
+          <button id="open-data" disabled><span data-th>ดูข้อมูลรายประเทศเดือนนี้</span><span data-en>Inspect Monthly Data</span></button>
+        </div>
+      </div>
+      <div id="comparison" class="table-scroll"></div>
+      <div class="model-count"><b id="model-explanation"></b></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2><span data-th>เหตุการณ์สำคัญ (Event Timeline)</span><span data-en>Meaningful events</span></h2>
+      </div>
+      <div id="events"></div>
+    </div>
+  </section>
+
+  <!-- FEATURE DRIFT MONITOR TABLE -->
+  <section class="card teaching">
+    <div class="section-title">
+      <h2><span data-th>ตารางตรวจวัด Drift ครบทุก Feature (H1 · H2 · H3 · Temporal)</span><span data-en>Feature drift monitor (H1 · H2 · H3 · Temporal)</span></h2>
+      <span class="muted" id="drift-summary-meta">Baseline: 2022 (1,440 rows)</span>
+    </div>
+    <div id="drift-table" class="table-scroll"></div>
+  </section>
+
+  <!-- CHAMPION EVOLUTION TABLE (v001 -> v002 -> ...) -->
+  <section class="card teaching">
+    <div class="section-title">
+      <h2><span data-th>Champion Evolution: v001 → v002 เปลี่ยนอะไรบ้าง?</span><span data-en>Champion evolution: what changed across versions?</span></h2>
+    </div>
+    <p>
+      <span data-th><b>เลขเวอร์ชันคือ Deployed Model Artifact</b> — ระบบแยกชัดเจนว่าเปลี่ยนเฉพาะ <i>Window/ข้อมูล</i> (ยังเป็น Logistic Regression เดิม), เปลี่ยนเป็น <i>Online Machine Learning (SGD partial_fit)</i> ที่อัปเดตน้ำหนักต่อเนื่องทุกเดือน, หรือเปลี่ยน <i>Algorithm Family</i> ไปเป็น Random Forest</span>
+      <span data-en><b>Each version identifies a deployed model artifact</b> — clearly distinguishing window/data updates, switching to continuous <i>Online Machine Learning (SGD partial_fit)</i>, or changing algorithm family to Random Forest.</span>
+    </p>
+    <div id="lineage-table" class="table-scroll"></div>
+    <h3 style="margin-top:16px"><span data-th>ด่านที่ 2 (Gate 2) — ประวัติการตัดสินใจเมื่อเกิด Retrain Trigger</span><span data-en>Gate 2 — retraining &amp; promotion decision history</span></h3>
+    <p class="muted" style="margin-top:0">
+      <span data-th>เกณฑ์อนุมัติ Promote: <b>ΔF1 ≥ +0.020</b> · <b>ΔBalanced Accuracy ≥ -0.010</b> · <b>Balanced Accuracy ≥ 0.650</b> · และมีตัวอย่าง Surge อย่างน้อย 30 ประเทศในเดือนประเมิน</span>
+      <span data-en>Promotion guardrails: <b>ΔF1 ≥ +0.020</b> · <b>ΔBalanced Accuracy ≥ -0.010</b> · <b>Balanced Accuracy ≥ 0.650</b> · and ≥ 30 positive countries.</span>
+    </p>
+    <div id="gate2-table" class="table-scroll"></div>
+  </section>
+
+  <!-- BENCHMARKS: GATE 1 + ANNUAL STRUCTURAL HYPOTHESES (H1, H2, H3) -->
+  <section class="card teaching">
+    <div class="section-title">
+      <h2><span data-th>Algorithm Benchmark &amp; ผลทดสอบสมมุติฐาน (H1 · H2 · H3)</span><span data-en>Algorithm benchmark &amp; hypothesis testing (H1 · H2 · H3)</span></h2>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="gate1"><span data-th>Gate 1: Monthly Surge (2022 Holdout)</span><span data-en>Gate 1: Monthly Surge (2022 Holdout)</span></button>
+        <button class="tab-btn" data-tab="h-annual"><span data-th>Annual Models (SQLite: H1 / H2 / H3)</span><span data-en>Annual Models (SQLite: H1 / H2 / H3)</span></button>
+      </div>
+    </div>
+    <div id="bench-gate1">
+      <p class="muted" style="margin-top:0">
+        <span data-th>ฝึกบนข้อมูล <b>2022-03 – 2022-09</b> และประเมินอนาคตบน <b>2022-10 – 2022-12</b> แบบไม่สลับเวลา เพื่อเทียบโครงสร้างอย่างเดียว (H1–H3) กับ Engineered Features (H1–H3 + Temporal Lag) ก่อน Deploy v001</span>
+        <span data-en>Trained on <b>2022-03 – 2022-09</b> and evaluated forward on <b>2022-10 – 2022-12</b> without shuffling time, comparing Structural-only vs Engineered features before deploying v001.</span>
+      </p>
+      <div id="gate1-table" class="table-scroll"></div>
+    </div>
+    <div id="bench-annual" style="display:none">
+      <p class="muted" style="margin-top:0">
+        <span data-th>ดึงผลจริงจากตาราง <code>model_metrics</code> ใน SQLite (<code>src/analysis/train_models.py</code> · Train 2022–2023 ด้วย 5-Fold GroupKFold by ISO-3, Test Holdout ปี 2024)</span>
+        <span data-en>Loaded directly from SQLite <code>model_metrics</code> (<code>src/analysis/train_models.py</code> · 5-Fold GroupKFold on 2022–2023, Holdout Test on 2024).</span>
+      </p>
+      <div id="annual-table" class="table-scroll"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT DATA & SCIENTIFIC LIMITATIONS / RISKS -->
+  <section class="about-grid">
+    <div class="card">
+      <h2><span data-th>ข้อมูลและสมมุติฐานหลัก (H1 · H2 · H3)</span><span data-en>Dataset &amp; core hypotheses (H1 · H2 · H3)</span></h2>
+      <p>
+        <span data-th>เชื่อมโยงข้อมูล 5 แหล่งระดับประเทศ (Cloudflare Radar, World Bank WDI/WGI, CAIDA BGP, ITU GCI, V-Dem v16) เฉพาะกลุ่มประเทศหลักที่มีข้อมูลครบ (Core Cohort)</span>
+        <span data-en>Integrates 5 country-level sources (Cloudflare Radar, World Bank WDI/WGI, CAIDA BGP, ITU GCI, V-Dem v16) across our core analytical cohort.</span>
+      </p>
+      <div class="fact-grid">
+        <div class="fact"><b id="fact-countries">144</b><span data-th>ประเทศ (Core Cohort)</span><span data-en>core countries</span></div>
+        <div class="fact"><b id="fact-rows">3,456</b><span data-th>แถวจำลอง (2023–2024)</span><span data-en>live rows (2023–2024)</span></div>
+        <div class="fact"><b>24</b><span data-th>เดือน (2023-01 → 2024-12)</span><span data-en>months (2023-01 → 2024-12)</span></div>
+      </div>
+      <div style="margin-top:12px;font-size:14px">
+        <p style="margin:6px 0"><span class="badge h1">H1 Digital Exposure</span> <code>internet_users_pct</code>, <code>broadband_subs_per_100</code>, <code>routed_asn_count_log</code></p>
+        <p style="margin:6px 0"><span class="badge h2">H2 Economy</span> <code>gdp_per_capita_log</code>, <code>fdi_net_inflows_clipped</code></p>
+        <p style="margin:6px 0"><span class="badge h3">H3 Cyber Readiness</span> <code>gci_score_100</code> / <code>gci_z_within_edition</code>, <code>v2smgovcapsec</code>, <code>gov_effectiveness</code></p>
+        <div class="formula">Target (Monthly Surge): trend_mean(country, t) &gt; expanding_median(country, &lt; t)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span data-th>ข้อจำกัดและความเสี่ยงที่ต้องอธิบายในชั้นเรียน</span><span data-en>Scientific limitations &amp; risks</span></h2>
+      <div class="callout danger" style="margin-top:6px">
+        <span data-th><b>1. การปรับสเกลรายปีของ Cloudflare Weekly Trend:</b> คอลัมน์ <code>trend_scaled</code> ถูก normalize 0–1 แยกตามแต่ละ <code>request_year</code> ทำให้รอยต่อเดือนมกราคม (2023-01, 2024-01) มี Distribution Jump ที่เกิดจากการวัด ไม่ใช่ภัยไซเบอร์จริงทั้งหมด — สังเกตได้ว่า Gate 2 Guardrail ช่วยบล็อกไม่ให้ Promote โมเดลที่พังในเดือนมกราคม!</span>
+        <span data-en><b>1. Annual rescaling boundary in Cloudflare Weekly Trend:</b> <code>trend_scaled</code> is normalized 0–1 per <code>request_year</code>, causing measurement discontinuities in January (2023-01, 2024-01) — Gate 2 guardrails protect production from bad promotions during these shocks.</span>
+      </div>
+      <div class="callout info">
+        <span data-th><b>2. ความถี่ของตัวแปรโครงสร้าง (Annual vs Monthly):</b> ตัวแปร H1–H3 (World Bank, BGP, GCI, V-Dem) อัปเดตรายปี ส่วนสัญญาณการโจมตีอัปเดตรายสัปดาห์/รายเดือน การทำนายรายเดือนจึงอาศัยทั้งบริบทโครงสร้างประเทศ + Temporal Lag ร่วมกัน</span>
+        <span data-en><b>2. Mixed frequency (Annual structural vs Monthly attack trend):</b> H1–H3 predictors update annually while Cloudflare attack trends update weekly/monthly; monthly predictions combine structural context with strictly causal lags.</span>
+      </div>
+      <div class="callout">
+        <span data-th><b>3. ITU GCI 2024 Methodology Shift:</b> คะแนน GCI ดิบเปลี่ยนเกณฑ์ในปี 2024 (PSI = 0.366) หากโมเดลใน Production ใช้ค่าดิบจะเกิด Feature Drift ทันที วิธีแก้เชิงระบบคือใช้ <code>gci_z_within_edition</code></span>
+        <span data-en><b>3. ITU GCI 2024 methodology shift:</b> Raw GCI shifts sharply in 2024 (PSI = 0.366); production pipelines should standardize within edition (<code>gci_z_within_edition</code>).</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL: AIRFLOW DAG -->
+<div class="modal-backdrop" id="modal-airflow">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Apache Airflow Batch ETL Pipeline (<code>dags/cyber_pipeline_dag.py</code>)</h3>
+      <button onclick="closeModal('modal-airflow')">✕</button>
+    </div>
+    <div class="modal-body" id="airflow-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: TRAINING WINDOWS -->
+<div class="modal-backdrop" id="modal-windows">
+  <div class="modal">
+    <div class="modal-head">
+      <h3><span data-th>หน้าต่างข้อมูลฝึกสอน (Training Windows &amp; Online Stream)</span><span data-en>Training Windows &amp; Online Stream</span></h3>
+      <button onclick="closeModal('modal-windows')">✕</button>
+    </div>
+    <div class="modal-body" id="windows-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: MONTHLY COUNTRY DATA INSPECTOR -->
+<div class="modal-backdrop" id="modal-data">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="data-modal-title">Monthly Country Predictions</h3>
+      <button onclick="closeModal('modal-data')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="country-search" type="text" placeholder="Search ISO3 or Country (e.g. THA, USA, DEU)..." style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;min-width:280px;font:inherit">
+        <span class="muted" id="data-modal-meta"></span>
+      </div>
+      <div class="table-scroll" id="data-modal-table"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  ['resolve_simulation_month','MONTH'],
+  ['ingest_and_validate','INGEST'],
+  ['engineer_features','FEATURES'],
+  ['champion_predict','PREDICT'],
+  ['monitor_drift','MONITOR'],
+  ['train_challengers','RETRAIN'],
+  ['compare_and_decide','COMPARE'],
+  ['finalize','DEPLOY']
+];
+
+const EDA_OPTIONS = [
+  ['gci_score_100', 'H3 · Raw ITU GCI Score (2024 Shift!)'],
+  ['gci_z_within_edition', 'H3 · Engineered GCI Z-Score (Fixed)'],
+  ['recent_vs_6m_ratio', 'Engineered · Recent 1M / Rolling 6M'],
+  ['trend_lag_1m', 'Raw · Previous-Month Attack Trend'],
+  ['prev_high', 'Engineered · Previous SURGE (0/1)']
+];
+
+let app = null;
+let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'th';
+let replayIndex = null;
+let replayTimer = null;
+let busy = false;
+let currentMonthRows = [];
+
+const $ = s => document.querySelector(s);
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showError(msg=''){ const e = $('#error'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+function openModal(id){ $('#'+id).classList.add('open'); }
+function closeModal(id){ $('#'+id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(b => b.addEventListener('click', e => { if(e.target === b) b.classList.remove('open'); }));
+
+function applyLang(){
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  $('#language').textContent = lang === 'th' ? 'English' : 'ภาษาไทย';
+  render();
+}
+$('#language').onclick = () => { lang = lang === 'th' ? 'en' : 'th'; applyLang(); };
+
+// Benchmark tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    $('#bench-gate1').style.display = tab === 'gate1' ? 'block' : 'none';
+    $('#bench-annual').style.display = tab === 'h-annual' ? 'block' : 'none';
+  };
+});
+
+async function api(path, method='GET'){
+  const res = await fetch(path, { method, headers: {'Content-Type':'application/json'} });
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function load(){
+  try {
+    showError();
+    app = await api('/api/state');
+    render();
+  } catch(e){
+    showError(e.message);
+  }
+}
+
+async function animateAndAdvance(endpoint){
+  if(busy) return;
+  busy = true;
+  replayIndex = null;
+  if(replayTimer){ clearInterval(replayTimer); replayTimer = null; }
+  showError();
+  $('#run-status').textContent = 'RUNNING';
+  $('#run-status').className = 'status RUNNING';
+  setButtonsDisabled(true);
+
+  // Brief visual pulse on pipeline steps while backend computes
+  const stepEls = document.querySelectorAll('.step');
+  stepEls.forEach(el => { el.classList.remove('done','skipped'); el.classList.add('active'); });
+
+  try {
+    app = await api(endpoint, 'POST');
+  } catch(e){
+    showError(e.message);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function setButtonsDisabled(disabled){
+  const doneAll = app && app.simulation.current_month >= app.simulation.total_months;
+  $('#advance').disabled = disabled || doneAll || replayIndex !== null;
+  $('#advance-trigger').disabled = disabled || doneAll || replayIndex !== null;
+  $('#advance-all').disabled = disabled || doneAll || replayIndex !== null;
+  $('#reset').disabled = disabled;
+}
+
+$('#advance').onclick = () => animateAndAdvance('/api/advance');
+$('#advance-trigger').onclick = () => animateAndAdvance('/api/advance-trigger');
+$('#advance-all').onclick = () => animateAndAdvance('/api/advance-all');
+$('#reset').onclick = async () => {
+  if(!confirm(lang === 'th' ? 'รีเซ็ตการจำลองกลับไป Month 0 ใช่ไหม?' : 'Reset simulation back to Month 0?')) return;
+  if(replayTimer){ clearInterval(replayTimer); replayTimer = null; replayIndex = null; }
+  await animateAndAdvance('/api/reset');
+};
+
+$('#play').onclick = () => {
+  if(replayTimer){
+    clearInterval(replayTimer); replayTimer = null; replayIndex = null;
+    $('#play').innerHTML = '▶ ' + (lang === 'th' ? 'เล่น EDA Time-lapse' : 'Play EDA Time-lapse');
+    render();
+    return;
+  }
+  if(!app?.history?.length) return;
+  replayIndex = 0;
+  $('#play').innerHTML = '■ ' + (lang === 'th' ? 'หยุด Replay' : 'Stop Replay');
+  render();
+  replayTimer = setInterval(() => {
+    replayIndex++;
+    if(replayIndex >= app.history.length){
+      clearInterval(replayTimer); replayTimer = null; replayIndex = null;
+      $('#play').innerHTML = '▶ ' + (lang === 'th' ? 'เล่น EDA Time-lapse' : 'Play EDA Time-lapse');
+    }
+    render();
+  }, 650);
+};
+
+$('#open-airflow').onclick = () => { renderAirflowModal(); openModal('modal-airflow'); };
+$('#open-windows').onclick = () => { renderWindowsModal(); openModal('modal-windows'); };
+$('#open-data').onclick = async () => {
+  const snap = currentSnapshot();
+  if(!snap) return;
+  try {
+    const res = await api(`/api/month-data/${snap.month_index}`);
+    currentMonthRows = res.rows || [];
+    $('#data-modal-title').textContent = `${res.period} · Country Predictions (${res.champion} · ${res.champion_algorithm})`;
+    $('#country-search').value = '';
+    renderCountryTable('');
+    openModal('modal-data');
+  } catch(e){ showError(e.message); }
+};
+$('#country-search').oninput = e => renderCountryTable(e.target.value);
+
+function currentSnapshot(){
+  if(replayIndex !== null && app?.history?.[replayIndex]) return app.history[replayIndex];
+  return app?.snapshot || null;
+}
+
+function setupFeatures(){
+  const sel = $('#feature');
+  if(sel.options.length) return;
+  EDA_OPTIONS.forEach(([v, t]) => sel.add(new Option(t, v)));
+  sel.onchange = renderEDA;
+}
+
+function render(){
+  if(!app) return;
+  const s = app.simulation;
+  const snap = currentSnapshot();
+  const displayMonth = replayIndex !== null ? replayIndex + 1 : s.current_month;
+
+  $('#month').textContent = `MONTH ${displayMonth} / ${s.total_months}`;
+  $('#period').textContent = snap ? `${snap.period} · ${snap.n_countries} countries` : (lang === 'th' ? 'พร้อมเริ่มจำลอง (Baseline: 2022)' : 'Ready to begin (Baseline: 2022)');
+
+  const activeChamp = snap ? snap.next_champion : s.active_champion;
+  const activeAlg = snap ? snap.next_champion_algorithm : s.active_algorithm;
+  const activeStrat = snap ? snap.next_champion_strategy : s.active_strategy;
+  $('#champion').textContent = activeChamp;
+  $('#strategy').textContent = `${activeAlg} · ${activeStrat}`;
+
+  $('#performance').textContent = snap ? `${snap.f1.toFixed(3)} / ${snap.balanced_accuracy.toFixed(3)}` : '—';
+  $('#online-compare').textContent = snap
+    ? `Online SGD F1: ${snap.online_f1.toFixed(3)} · BalAcc: ${snap.online_balanced_accuracy.toFixed(3)}`
+    : (lang === 'th' ? 'เทียบกับ Online SGD (partial_fit)' : 'Compared with Online SGD (partial_fit)');
+
+  $('#drift').textContent = snap ? snap.feature_status : 'READY';
+  $('#drift').className = 'status ' + (snap ? snap.feature_status : 'STABLE');
+  $('#top-drift').textContent = snap ? `${snap.top_drift_feature} · PSI ${snap.top_drift_psi.toFixed(3)}` : '—';
+
+  const decText = !snap ? 'WAITING' : (snap.promoted ? `PROMOTE → ${snap.next_champion}` : (snap.retrain ? snap.decision : 'NO RETRAIN'));
+  $('#decision').textContent = decText;
+  $('#decision-note').textContent = snap ? `${snap.trigger_reason} · ${snap.interpretation}` : '—';
+
+  $('#run-status').textContent = s.run_status;
+  $('#run-status').className = 'status ' + s.run_status;
+  setButtonsDisabled(busy);
+  $('#open-data').disabled = !snap;
+
+  if(app.dataset_meta){
+    $('#fact-countries').textContent = app.dataset_meta.countries;
+    $('#fact-rows').textContent = Number(app.dataset_meta.simulation_rows).toLocaleString();
+  }
+
+  $('#model-explanation').innerHTML = !snap
+    ? (lang === 'th' ? 'เดือนนี้: ยังไม่ได้เริ่มจำลอง · กด "เดินหน้า 1 เดือน" เพื่อเริ่ม' : 'Simulation not started · click "Advance 1 Month"')
+    : snap.retrain
+      ? (snap.promoted
+          ? (lang === 'th'
+              ? `เดือน ${esc(snap.period)}: ฝึก 6 Challengers (รวม Online SGD &amp; RF) · เทียบ 7 แถว · เลื่อนขั้น ${esc(snap.next_champion)} (${esc(snap.next_champion_algorithm)})`
+              : `${esc(snap.period)}: evaluated 6 Challengers · compared 7 rows · promoted ${esc(snap.next_champion)} (${esc(snap.next_champion_algorithm)})`)
+          : (lang === 'th'
+              ? `เดือน ${esc(snap.period)}: ฝึก 6 Challengers · เทียบ 7 แถว · Gate 2 คง Champion เดิม (${esc(snap.decision)})`
+              : `${esc(snap.period)}: evaluated 6 Challengers · compared 7 rows · kept Champion (${esc(snap.decision)})`))
+      : (lang === 'th'
+          ? `เดือน ${esc(snap.period)}: ใช้ Champion 1 โมเดลทำนาย + อัปเดต Online SGD (partial_fit) แบบต่อเนื่อง · ไม่ฝึก Batch Challenger ใหม่`
+          : `${esc(snap.period)}: Champion predicts + Online SGD updates incrementally via partial_fit · no batch retraining`);
+
+  renderPipeline();
+  renderEDA();
+  renderPerformance();
+  renderComparison();
+  renderEvents();
+  renderDriftTable();
+  renderLineageAndGate2();
+  renderBenchmarks();
+}
+
+function renderPipeline(){
+  const taskMap = Object.fromEntries((app.tasks || []).map(x => [x.task_id, x.state]));
+  $('#pipeline').innerHTML = STEPS.map(([id, label], i) => {
+    let raw = taskMap[id] || 'WAITING';
+    let cls = '';
+    if(raw === 'SUCCESS') cls = 'done';
+    else if(['RUNNING','QUEUED'].includes(raw)) cls = 'active';
+    else if(raw === 'SKIPPED') cls = 'skipped';
+    return `<div class="step ${cls}"><div class="n">0${i+1}</div><b>${label}</b><div class="muted" style="font-size:12px;margin-top:4px">${esc(raw)}</div></div>`;
+  }).join('');
+}
+
+function canvasCtx(id){
+  const c = $(id);
+  const ratio = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 600;
+  const h = c.clientHeight || 285;
+  c.width = w * ratio;
+  c.height = h * ratio;
+  const ctx = c.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.clearRect(0, 0, w, h);
+  return { x: ctx, w, h };
+}
+
+function compact(v){
+  const n = Number(v);
+  if(!Number.isFinite(n)) return String(v ?? '');
+  if(Math.abs(n) >= 1000) return `${(n/1000).toFixed(1)}k`;
+  if(Math.abs(n) >= 10) return n.toFixed(1);
+  return n.toFixed(2).replace(/\.00$/, '');
+}
+
+function renderEDA(){
+  setupFeatures();
+  const snap = currentSnapshot();
+  if(!snap){
+    const { x, w, h } = canvasCtx('#eda');
+    x.fillStyle = '#637087';
+    x.font = '14px system-ui';
+    x.textAlign = 'center';
+    x.fillText(lang === 'th' ? 'กด "เดินหน้า 1 เดือน" เพื่อเริ่มดู Time-lapse EDA' : 'Click "Advance 1 Month" to begin EDA time-lapse', w/2, h/2);
+    $('#eda-month').textContent = '—';
+    $('#psi').textContent = '—';
+    $('#eda-medians').textContent = '—';
+    $('#eda-status').textContent = 'READY';
+    return;
+  }
+
+  const featKey = $('#feature').value;
+  const d = snap.eda[featKey];
+  if(!d) return;
+
+  const { x, w, h } = canvasCtx('#eda');
+  const left = 52, right = 14, top = 18, bottom = 60;
+  const plotH = h - top - bottom;
+  const max = Math.max(...d.reference, ...d.previous, ...d.current, 0.05);
+  const nBins = d.current.length;
+  const groupW = (w - left - right) / nBins;
+  const innerW = groupW * 0.76;
+  const barW = Math.max(3, innerW / 3 - 2);
+
+  x.font = '11px system-ui';
+  x.strokeStyle = '#dce4eb';
+  x.fillStyle = '#637087';
+  x.textAlign = 'right';
+  [0, 0.5, 1].forEach(t => {
+    const y = top + plotH * (1 - t);
+    const pct = max * t * 100;
+    x.beginPath(); x.moveTo(left, y); x.lineTo(w - right, y); x.stroke();
+    x.fillText(`${pct.toFixed(pct < 10 ? 1 : 0)}%`, left - 7, y + 4);
+  });
+
+  x.save();
+  x.translate(14, top + plotH / 2);
+  x.rotate(-Math.PI / 2);
+  x.textAlign = 'center';
+  x.fillText(lang === 'th' ? 'สัดส่วนประเทศ (%)' : 'Share of countries (%)', 0, 0);
+  x.restore();
+
+  [[d.reference, '#7d8796', 0.62], [d.previous, '#51b4c4', 0.74], [d.current, '#c36a08', 0.9]].forEach(([vals, col, alpha], sIdx) => {
+    vals.forEach((v, i) => {
+      const bh = plotH * v / max;
+      const start = left + i * groupW + (groupW - innerW) / 2;
+      x.globalAlpha = alpha;
+      x.fillStyle = col;
+      x.fillRect(start + sIdx * (innerW / 3), top + plotH - bh, barW, bh);
+    });
+  });
+
+  x.globalAlpha = 1;
+  x.fillStyle = '#637087';
+  x.textAlign = 'center';
+  const edges = d.edges || [];
+  const isBin = featKey === 'prev_high';
+  d.current.forEach((_, i) => {
+    if(isBin || i % 2 === 0 || i === nBins - 1){
+      const lbl = isBin ? (i === 0 ? 'NORMAL (0)' : 'SURGE (1)') : (edges.length > i + 1 ? `${compact(edges[i])}–${compact(edges[i+1])}` : `bin ${i+1}`);
+      x.fillText(lbl, left + (i + 0.5) * groupW, h - bottom + 18);
+    }
+  });
+  x.fillStyle = '#142039';
+  x.font = '12px system-ui';
+  x.fillText(lang === 'th' ? 'ช่วงค่าของ Feature (Bin)' : 'Feature value bin', left + (w - left - right) / 2, h - 8);
+
+  $('#eda-month').textContent = `${snap.period} · ${lang === 'th' ? d.th : d.en}`;
+  $('#psi').textContent = Number(d.psi).toFixed(3);
+  $('#eda-medians').textContent = lang === 'th'
+    ? `มัธยฐาน Ref ${compact(d.median_reference)} → ปัจจุบัน ${compact(d.median_current)}`
+    : `Median Ref ${compact(d.median_reference)} → Current ${compact(d.median_current)}`;
+  $('#eda-status').textContent = d.status;
+  $('#eda-status').className = 'status ' + d.status;
+}
+
+function drawSeries(ctx, vals, color, w, h, pad, minV, maxV, dashed=false){
+  if(!vals.length) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = dashed ? 2.4 : 3;
+  if(dashed) ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const px = pad + i * (w - pad * 2) / Math.max(vals.length - 1, 1);
+    const clamped = Math.max(minV, Math.min(maxV, v));
+    const py = h - pad - (clamped - minV) / (maxV - minV) * (h - pad * 2);
+    if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderPerformance(){
+  const { x, w, h } = canvasCtx('#performance-chart');
+  const rows = replayIndex !== null ? app.history.slice(0, replayIndex + 1) : (app.history || []);
+  const pad = 38;
+  const minV = 0.3, maxV = 1.0;
+
+  x.strokeStyle = '#dce4eb';
+  x.fillStyle = '#637087';
+  x.font = '11px system-ui';
+  x.textAlign = 'right';
+  [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].forEach(v => {
+    const y = h - pad - (v - minV) / (maxV - minV) * (h - pad * 2);
+    x.beginPath(); x.moveTo(pad, y); x.lineTo(w - 14, y); x.stroke();
+    x.fillText(v.toFixed(1), pad - 6, y + 4);
+  });
+
+  if(!rows.length){
+    x.textAlign = 'center';
+    x.font = '13px system-ui';
+    x.fillText(lang === 'th' ? 'รอข้อมูลเดือนแรก (2023-01)' : 'Waiting for Month 1 (2023-01)', w/2, h/2);
+    return;
+  }
+
+  // Draw X labels (first, middle, last)
+  x.textAlign = 'center';
+  rows.forEach((r, i) => {
+    if(i === 0 || i === rows.length - 1 || i % 4 === 0){
+      const px = pad + i * (w - pad * 2) / Math.max(rows.length - 1, 1);
+      x.fillText(r.period.slice(2), px, h - 10);
+    }
+  });
+
+  drawSeries(x, rows.map(r => r.f1), '#126783', w, h, pad, minV, maxV, false);
+  drawSeries(x, rows.map(r => r.balanced_accuracy), '#7655a6', w, h, pad, minV, maxV, false);
+  drawSeries(x, rows.map(r => r.online_f1), '#c36a08', w, h, pad, minV, maxV, true);
+
+  // Promotion markers
+  rows.forEach((r, i) => {
+    if(r.promoted){
+      const px = pad + i * (w - pad * 2) / Math.max(rows.length - 1, 1);
+      x.fillStyle = '#18815a';
+      x.beginPath(); x.arc(px, 14, 6, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#11633f';
+      x.font = 'bold 10px system-ui';
+      x.fillText(r.next_champion, px, 29);
+    }
+  });
+}
+
+function renderComparison(){
+  const snap = currentSnapshot();
+  const rows = snap?.comparisons || [];
+  if(!rows.length){
+    $('#comparison').innerHTML = `<div class="empty">${
+      lang === 'th'
+        ? 'เดือนนี้ไม่มีการฝึก Batch Challenger (Online SGD อัปเดตน้ำหนักอัตโนมัติทุกเดือน · กด "ข้ามไปจุด Drift / Retrain ถัดไป" เพื่อดูการแข่งขันทันที)'
+        : 'No batch challenger training this month (Online SGD updates every month · click "Jump to Next Trigger" to see a competition)'
+    }</div>`;
+    return;
+  }
+  const bestStrat = snap.best_challenger?.strategy;
+  $('#comparison').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Algorithm</th>
+          <th>Strategy / Window</th>
+          <th class="num">Rows</th>
+          <th class="num">F1</th>
+          <th class="num">ΔF1</th>
+          <th class="num">Bal. Acc.</th>
+          <th class="num">ROC-AUC</th>
+          <th class="num">Gate 2</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => {
+          const isWin = r.entry === 'CHALLENGER' && r.strategy === bestStrat;
+          const badge = r.strategy === 'online_sgd' ? '<span class="badge online">ONLINE</span> ' : '';
+          const gateTxt = r.entry === 'CHAMPION'
+            ? '<span class="muted">Baseline</span>'
+            : (isWin
+                ? (snap.promoted ? `<span class="promote">PROMOTE → ${esc(snap.next_champion)}</span>` : `<span class="blocked">${esc(snap.decision)}</span>`)
+                : (r.gate_passed ? '<span class="promote">PASS</span>' : '<span class="muted">—</span>'));
+          return `<tr class="${isWin ? 'winner' : ''}">
+            <td><b>${esc(r.entry)}</b></td>
+            <td>${badge}${esc(r.algorithm)}</td>
+            <td><code>${esc(r.strategy)}</code></td>
+            <td class="num">${Number(r.training_rows).toLocaleString()}</td>
+            <td class="num"><b>${Number(r.f1).toFixed(3)}</b></td>
+            <td class="num">${r.entry === 'CHAMPION' ? '—' : (r.delta_f1 >= 0 ? '+' : '') + Number(r.delta_f1).toFixed(3)}</td>
+            <td class="num">${Number(r.balanced_accuracy).toFixed(3)}</td>
+            <td class="num">${Number(r.roc_auc).toFixed(3)}</td>
+            <td class="num">${gateTxt}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderEvents(){
+  const events = app.events || [];
+  $('#events').innerHTML = events.length
+    ? events.map(e => `
+        <div class="event">
+          <b>${esc(e.period)}</b>
+          <div>
+            <div><b>${esc(lang === 'th' ? e.title_th : e.title_en)}</b></div>
+            <div class="muted" style="font-size:12px"><span class="status ${esc(e.event_type === 'PROMOTE' ? 'PROMOTE' : (e.event_type === 'KEEP_CHAMPION' ? 'WARNING' : 'DRIFT'))}">${esc(e.event_type)}</span></div>
+          </div>
+        </div>`).join('')
+    : `<div class="empty">${lang === 'th' ? 'ยังไม่มีเหตุการณ์ · กดเดินหน้าเพื่อเริ่ม' : 'No events yet · advance to begin'}</div>`;
+}
+
+function renderDriftTable(){
+  const snap = currentSnapshot();
+  if(!snap){
+    $('#drift-table').innerHTML = `<div class="empty">${lang === 'th' ? 'กดเดินหน้าเพื่อเริ่มคำนวณ PSI / JS / KS ราย Feature' : 'Advance to compute per-feature PSI / JS / KS'}</div>`;
+    return;
+  }
+  $('#drift-summary-meta').textContent = `${snap.period} vs Baseline 2022 · Top Drift: ${snap.top_drift_feature} (PSI ${snap.top_drift_psi.toFixed(3)})`;
+  const rows = [...snap.feature_metrics].sort((a, b) => b.psi - a.psi);
+  $('#drift-table').innerHTML = `
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Family</th>
+          <th>${lang === 'th' ? 'คำอธิบาย' : 'Label'}</th>
+          <th class="num">PSI</th>
+          <th class="num">JS Div.</th>
+          <th class="num">KS Stat</th>
+          <th class="num">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(f => `
+          <tr class="${f.status === 'DRIFT' ? 'selected-row' : ''}" style="${f.status === 'DRIFT' ? 'background:#fff5f6' : ''}">
+            <td><code>${esc(f.feature)}</code></td>
+            <td><span class="badge">${esc(f.feature_family)}</span></td>
+            <td>${esc(lang === 'th' ? f.display_label_th : f.display_label_en)}</td>
+            <td class="num"><b>${Number(f.psi).toFixed(3)}</b></td>
+            <td class="num">${Number(f.js_divergence).toFixed(3)}</td>
+            <td class="num">${Number(f.ks_statistic).toFixed(3)}</td>
+            <td class="num"><span class="status ${esc(f.status)}">${esc(f.status)}</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderLineageAndGate2(){
+  const lineage = app.champion_lineage || [];
+  $('#lineage-table').innerHTML = `
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Algorithm</th>
+          <th>Window / Mode</th>
+          <th>Training Range</th>
+          <th class="num">Rows</th>
+          <th>${lang === 'th' ? 'สิ่งที่เปลี่ยน' : 'What changed'}</th>
+          <th>${lang === 'th' ? 'เหตุผล Deploy' : 'Deployment reason'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${lineage.map(l => `
+          <tr class="${l.active ? 'selected-row' : ''}">
+            <td><b>${esc(l.version)}</b> ${l.active ? '<span class="badge online">ACTIVE</span>' : ''}</td>
+            <td>${esc(l.algorithm)}</td>
+            <td><code>${esc(l.window)}</code></td>
+            <td>${esc(l.training_range)}</td>
+            <td class="num">${Number(l.training_rows).toLocaleString()}</td>
+            <td>${esc(lang === 'th' ? l.what_changed_th : l.what_changed_en)}</td>
+            <td>${esc(l.deploy_reason)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  const g2 = app.gate2_events || [];
+  if(!g2.length){
+    $('#gate2-table').innerHTML = `<div class="empty">${lang === 'th' ? 'ยังไม่เกิด Retrain Trigger · กด "ข้ามไปจุด Drift / Retrain ถัดไป" หรือ "รันครบ 24 เดือน"' : 'No retraining events yet · click "Jump to Next Trigger" or "Run All 24 Months"'}</div>`;
+  } else {
+    $('#gate2-table').innerHTML = `
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>${lang === 'th' ? 'เดือนประเมิน' : 'Month'}</th>
+            <th>Champion</th>
+            <th>Best Challenger</th>
+            <th class="num">Champion F1</th>
+            <th class="num">Winner F1</th>
+            <th class="num">ΔF1</th>
+            <th class="num">Winner BalAcc</th>
+            <th class="num">Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${g2.map(r => `
+            <tr class="${r.promoted ? 'selected-row' : ''}">
+              <td><b>${esc(r.period)}</b></td>
+              <td>${esc(r.champion)}</td>
+              <td>${esc(r.best_algorithm)} · <code>${esc(r.best_challenger)}</code></td>
+              <td class="num">${Number(r.champion_f1).toFixed(3)}</td>
+              <td class="num"><b>${Number(r.winner_f1).toFixed(3)}</b></td>
+              <td class="num"><b>${r.delta_f1 >= 0 ? '+' : ''}${Number(r.delta_f1).toFixed(3)}</b></td>
+              <td class="num">${Number(r.winner_bal_acc).toFixed(3)}</td>
+              <td class="num">${r.promoted ? `<span class="promote">PROMOTE → ${esc(r.next_champion)}</span>` : `<span class="${r.decision === 'GUARDRAIL_BLOCKED' ? 'blocked' : 'keep'}">${esc(r.decision)}</span>`}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+}
+
+function renderBenchmarks(){
+  const g1 = app.gate1_benchmark || [];
+  $('#gate1-table').innerHTML = `
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Family / Features</th>
+          <th class="num">Acc</th>
+          <th class="num">Bal. Acc.</th>
+          <th class="num">Precision</th>
+          <th class="num">Recall</th>
+          <th class="num">F1</th>
+          <th class="num">ROC-AUC</th>
+          <th class="num">Gate 1</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${g1.map(r => `
+          <tr class="${r.selected ? 'selected-row' : ''}">
+            <td><b>${esc(r.algorithm)}</b></td>
+            <td>${esc(r.family)} (${r.n_features} feat)</td>
+            <td class="num">${Number(r.accuracy).toFixed(3)}</td>
+            <td class="num">${Number(r.balanced_accuracy).toFixed(3)}</td>
+            <td class="num">${Number(r.precision).toFixed(3)}</td>
+            <td class="num">${Number(r.recall).toFixed(3)}</td>
+            <td class="num"><b>${Number(r.f1).toFixed(3)}</b></td>
+            <td class="num">${Number(r.roc_auc).toFixed(3)}</td>
+            <td class="num">${r.selected ? '<span class="promote">SELECTED ✓ (v001)</span>' : '<span class="muted">Benchmarked</span>'}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  const ann = app.annual_hypothesis_benchmark || [];
+  $('#annual-table').innerHTML = `
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th>Target Task</th>
+          <th>Hypothesis / Feature Set</th>
+          <th>Model</th>
+          <th class="num">Val GroupKFold R²</th>
+          <th class="num">Test 2024 R²</th>
+          <th class="num">Test 2024 RMSE</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${ann.map(r => {
+          const isGood = r.test_2024_r2 >= 0.25;
+          return `<tr class="${isGood ? 'selected-row' : ''}">
+            <td><b>${esc(r.task_name)}</b></td>
+            <td>${esc(r.feature_set)}</td>
+            <td>${esc(r.model_name)}</td>
+            <td class="num">${Number(r.val_gkf_r2).toFixed(4)}</td>
+            <td class="num"><b>${Number(r.test_2024_r2).toFixed(4)}</b></td>
+            <td class="num">${Number(r.test_2024_rmse).toFixed(4)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderAirflowModal(){
+  const dag = app.airflow_dag;
+  if(!dag) return;
+  $('#airflow-body').innerHTML = `
+    <p>
+      <b>DAG ID:</b> <code>${esc(dag.dag_id)}</code> ·
+      <b>File:</b> <code>${esc(dag.file)}</code> ·
+      <b>Schedule:</b> ${esc(dag.schedule)}
+    </p>
+    <div class="callout info" style="margin-top:0">
+      <b>Data Quality Gate (SQLite <code>dq_results</code>):</b>
+      Total ${dag.dq.total_rules} rules ·
+      <span class="status SUCCESS">PASS ${dag.dq.pass}</span>
+      <span class="status WARNING">WARN ${dag.dq.warn}</span>
+      <span class="status STABLE">FAIL ${dag.dq.fail}</span>
+      — เว็บเดโม่นี้อ่านข้อมูลจริงจาก Warehouse ที่ผ่าน Airflow ETL + DQ Gate นี้เรียบร้อยแล้ว โดยจำลอง MLOps Step 1–8 บน Python Backend เพื่อความเสถียรระหว่างนำเสนอ
+    </div>
+    <div class="dag-grid">
+      ${dag.tasks.map(t => `
+        <div class="dag-node">
+          <div class="dag-stage">${esc(t.stage)}</div>
+          <b><code>${esc(t.id)}</code></b>
+          <div class="muted" style="font-size:13px;margin-top:4px">${esc(t.desc)}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderWindowsModal(){
+  const snap = currentSnapshot();
+  const wins = snap?.windows || [];
+  if(!wins.length){
+    $('#windows-body').innerHTML = '<div class="empty">Advance at least 1 month to inspect active training windows.</div>';
+    return;
+  }
+  const allStart = '2022-03';
+  const toIdx = ym => (Number(ym.slice(0,4)) - 2022) * 12 + (Number(ym.slice(5,7)) - 3);
+  const totalSpan = 34;
+
+  $('#windows-body').innerHTML = `
+    <p class="muted">Active training windows prepared before evaluating <b>${esc(snap.period)}</b> (strictly causal: ≤ previous month).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Strategy</th>
+          <th>Window Range</th>
+          <th>Timeline (2022-03 → 2024-12)</th>
+          <th class="num">Rows</th>
+          <th class="num">Pos Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${wins.map(w => {
+          const leftPct = Math.max(0, (toIdx(w.start) / totalSpan) * 100);
+          const rightPct = Math.min(100, ((toIdx(w.end) + 1) / totalSpan) * 100);
+          const widthPct = Math.max(3, rightPct - leftPct);
+          const cls = w.strategy === 'online_sgd' ? 'online' : (w.strategy === 'random_forest' ? 'rf' : '');
+          return `<tr>
+            <td><b>${esc(w.strategy_label)}</b></td>
+            <td><code>${esc(w.start)}</code> → <code>${esc(w.end)}</code></td>
+            <td><div class="win-bar-wrap"><div class="win-bar ${cls}" style="left:${leftPct}%;width:${widthPct}%"></div></div></td>
+            <td class="num">${Number(w.training_rows).toLocaleString()}</td>
+            <td class="num">${(Number(w.positive_rate) * 100).toFixed(1)}%</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderCountryTable(q){
+  const term = q.trim().toLowerCase();
+  const filtered = currentMonthRows.filter(r =>
+    !term || r.iso3.toLowerCase().includes(term) || r.country_name.toLowerCase().includes(term)
+  );
+  const acc = filtered.length ? (filtered.filter(r => r.correct).length / filtered.length * 100).toFixed(1) : '0.0';
+  $('#data-modal-meta').textContent = `Showing ${filtered.length} / ${currentMonthRows.length} countries · Champion Acc: ${acc}%`;
+  $('#data-modal-table').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>ISO3</th>
+          <th>Country</th>
+          <th class="num">Trend Mean</th>
+          <th class="num">Hist. Med</th>
+          <th class="num">GCI (Raw)</th>
+          <th class="num">Internet %</th>
+          <th class="num">True</th>
+          <th class="num">Champ Prob</th>
+          <th class="num">Online Prob</th>
+          <th class="num">Match</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filtered.slice(0, 150).map(r => `
+          <tr class="${r.correct ? '' : ''}" style="${r.correct ? '' : 'background:#fff5f6'}">
+            <td><b>${esc(r.iso3)}</b></td>
+            <td>${esc(r.country_name)}</td>
+            <td class="num">${r.trend_mean.toFixed(3)}</td>
+            <td class="num">${r.expanding_median.toFixed(3)}</td>
+            <td class="num">${r.gci_score_100.toFixed(1)}</td>
+            <td class="num">${r.internet_users_pct.toFixed(1)}%</td>
+            <td class="num"><span class="status ${r.y_true ? 'DRIFT' : 'STABLE'}">${r.y_true ? 'SURGE' : 'NORM'}</span></td>
+            <td class="num">${r.champ_prob.toFixed(2)}</td>
+            <td class="num">${r.online_prob.toFixed(2)}</td>
+            <td class="num">${r.correct ? '✓' : '✕'}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+window.addEventListener('resize', () => app && render());
+applyLang();
+load();
+</script>
+</body>
+</html>
