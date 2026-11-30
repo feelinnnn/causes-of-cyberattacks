@@ -188,7 +188,7 @@ def _format_champion_label(name: str) -> str:
     cleaned = str(name).replace("Challenger_", "")
     mapping = {
         "Online_SGD": "Online SGD",
-        "Sliding_Retrain": "Sliding Retrain (12m)",
+        "Sliding_Retrain": "Sliding Retrain (8m)",
         "Initial_Warmup_Model": "Warm-up Model",
         "Frozen_Baseline": "Frozen Baseline",
     }
@@ -485,7 +485,7 @@ def main() -> None:
                     x=history_logs["year_month"],
                     y=history_logs["retrain_rmse"],
                     mode="lines+markers",
-                    name="Sliding Retrain (12m)",
+                    name="Sliding Retrain (8m)",
                     line=dict(color=PALETTE["retrain"], width=2),
                     marker=dict(size=5),
                 ))
@@ -536,7 +536,7 @@ def main() -> None:
                 )
                 arena_df = pd.DataFrame([
                     {"Model": "Frozen", "RMSE": cur_row["frozen_rmse"], "R2 (%)": cur_row["frozen_r2"] * 100},
-                    {"Model": "Retrain 12m", "RMSE": cur_row["retrain_rmse"], "R2 (%)": cur_row["retrain_r2"] * 100},
+                    {"Model": "Retrain 8m", "RMSE": cur_row["retrain_rmse"], "R2 (%)": cur_row["retrain_r2"] * 100},
                     {"Model": "Online SGD", "RMSE": cur_row["online_sgd_rmse"], "R2 (%)": cur_row["online_sgd_r2"] * 100},
                     {"Model": "Champion", "RMSE": cur_row["champion_rmse"], "R2 (%)": cur_row["champion_r2"] * 100},
                 ])
